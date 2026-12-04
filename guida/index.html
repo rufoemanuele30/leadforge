@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LeadForge: guida e prova</title>
+<style>
+  :root{
+    --carta:#F5F3EE; --carta-2:#ECE9E1; --bianco:#FFFFFF;
+    --inchiostro:#17191E; --grigio:#5E636B; --linea:#D9D5CB;
+    --solve:#1E6B5A; --solve-chiaro:#DCEBE6;
+    --digital:#3B4BA8; --digital-chiaro:#E1E4F5;
+    --tu:#B4532A; --tu-chiaro:#F5E2D8;
+    --raggio:14px; --ombra:0 1px 2px rgba(23,25,30,.06),0 8px 24px rgba(23,25,30,.06);
+    --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--carta);color:var(--inchiostro);
+       font:17px/1.6 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+       -webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  .contenitore{max-width:1120px;margin:0 auto;padding:0 24px}
+
+  /* testata */
+  header.cima{padding:72px 0 40px}
+  .marchio{display:inline-flex;gap:8px;align-items:center;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--grigio)}
+  .marchio b{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--inchiostro)}
+  h1{font-size:clamp(38px,6vw,68px);line-height:1.02;letter-spacing:-.03em;margin:18px 0 18px;font-weight:700;max-width:14ch}
+  .sottotitolo{font-size:clamp(18px,2.2vw,22px);color:var(--grigio);max-width:56ch;margin:0}
+  .indice{display:flex;flex-wrap:wrap;gap:8px;margin-top:32px;padding:0;list-style:none}
+  .indice a{display:inline-block;text-decoration:none;font-size:14px;padding:8px 14px;border:1px solid var(--linea);border-radius:999px;background:var(--bianco)}
+  .indice a:hover,.indice a:focus-visible{border-color:var(--inchiostro)}
+
+  section{padding:56px 0;border-top:1px solid var(--linea)}
+  .numero{font:600 13px/1 var(--mono);color:var(--grigio);letter-spacing:.06em}
+  h2{font-size:clamp(28px,3.6vw,40px);line-height:1.1;letter-spacing:-.02em;margin:10px 0 14px}
+  h3{font-size:19px;margin:0 0 6px;letter-spacing:-.01em}
+  .intro{color:var(--grigio);max-width:62ch;margin:0 0 28px}
+
+  /* blocchi */
+  .griglia{display:grid;gap:16px}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  @media (max-width:860px){.g3,.g2{grid-template-columns:1fr}}
+  .scheda{background:var(--bianco);border:1px solid var(--linea);border-radius:var(--raggio);padding:22px;box-shadow:var(--ombra)}
+  .scheda p{margin:0;color:var(--grigio)}
+  .etichetta{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;margin-bottom:10px}
+  .e-claude{background:var(--carta-2);color:var(--inchiostro)}
+  .e-tu{background:var(--tu-chiaro);color:var(--tu)}
+  .e-solve{background:var(--solve-chiaro);color:var(--solve)}
+  .e-digital{background:var(--digital-chiaro);color:var(--digital)}
+
+  /* passi installazione */
+  ol.passi{list-style:none;padding:0;margin:0;counter-reset:p;display:grid;gap:14px}
+  ol.passi>li{counter-increment:p;display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px;background:var(--bianco);border:1px solid var(--linea);border-radius:var(--raggio);padding:20px}
+  ol.passi>li::before{content:counter(p);display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--inchiostro);color:#fff;font-weight:700}
+  ol.passi p{margin:4px 0 0;color:var(--grigio)}
+  .comando{display:flex;align-items:stretch;margin-top:12px;border:1px solid var(--linea);border-radius:10px;overflow:hidden;background:#101216}
+  .comando code{flex:1;color:#E9E6DF;font:14px/1.5 var(--mono);padding:12px 14px;overflow-x:auto;white-space:nowrap}
+  .comando button{border:0;background:#2A2E36;color:#fff;font:600 13px/1 inherit;padding:0 16px;cursor:pointer}
+  .comando button:hover,.comando button:focus-visible{background:#3A3F49}
+  .nota{font-size:14px;color:var(--grigio);margin-top:10px}
+  .attenzione{border-left:3px solid var(--tu);background:var(--tu-chiaro);padding:12px 16px;border-radius:8px;font-size:15px;margin-top:12px}
+
+  /* il giro */
+  .giro{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:18px}
+  @media (max-width:860px){.giro{grid-template-columns:repeat(2,1fr)}}
+  .tappa{all:unset;cursor:pointer;background:var(--bianco);border:1px solid var(--linea);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px;min-height:96px;transition:border-color .15s,transform .15s}
+  .tappa:hover{border-color:var(--grigio)}
+  .tappa:focus-visible{outline:2px solid var(--inchiostro);outline-offset:2px}
+  .tappa[aria-selected="true"]{border-color:var(--inchiostro);box-shadow:var(--ombra);transform:translateY(-2px)}
+  .tappa small{font:600 12px/1 var(--mono);color:var(--grigio)}
+  .tappa strong{font-size:15px;line-height:1.25}
+  .tappa .chi{font-size:12px;font-weight:600}
+  .chi.claude{color:var(--inchiostro)} .chi.tu{color:var(--tu)}
+  .dettaglio-tappa{background:var(--bianco);border:1px solid var(--linea);border-radius:var(--raggio);padding:24px;box-shadow:var(--ombra);display:grid;grid-template-columns:1.2fr 1fr;gap:24px}
+  @media (max-width:860px){.dettaglio-tappa{grid-template-columns:1fr}}
+  .dettaglio-tappa p{margin:0 0 10px;color:var(--grigio)}
+  .frase{display:block;background:var(--carta);border:1px dashed var(--linea);border-radius:10px;padding:12px 14px;font-size:15px}
+  .frase+ .frase{margin-top:8px}
+
+  /* simulatore */
+  .simulatore{display:grid;grid-template-columns:300px 1fr;gap:16px}
+  @media (max-width:860px){.simulatore{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:520px){ol.passi>li{grid-template-columns:minmax(0,1fr)}.contenitore{padding:0 18px}}
+  .suggerimenti{display:flex;flex-direction:column;gap:8px}
+  .suggerimenti button{all:unset;cursor:pointer;background:var(--bianco);border:1px solid var(--linea);border-radius:10px;padding:11px 14px;font-size:15px;line-height:1.35}
+  .suggerimenti button:hover{border-color:var(--grigio)}
+  .suggerimenti button:focus-visible{outline:2px solid var(--inchiostro);outline-offset:2px}
+  .suggerimenti button[disabled]{opacity:.45;cursor:default}
+  .suggerimenti .titoletto{font-size:13px;color:var(--grigio);margin:4px 0 2px}
+  .finestra{background:var(--bianco);border:1px solid var(--linea);border-radius:16px;box-shadow:var(--ombra);display:flex;flex-direction:column;min-height:520px;overflow:hidden}
+  .barra{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--linea);font-size:13px;color:var(--grigio)}
+  .barra i{width:10px;height:10px;border-radius:50%;background:var(--linea);display:inline-block}
+  .barra span{margin-left:8px}
+  .barra .spazio{margin-left:auto}
+  .chat{flex:1;padding:18px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;max-height:560px}
+  .msg{max-width:88%;padding:12px 15px;border-radius:14px;font-size:15px;line-height:1.5}
+  .msg.tu{align-self:flex-end;background:var(--inchiostro);color:#fff;border-bottom-right-radius:4px}
+  .msg.claude{align-self:flex-start;background:var(--carta);border-bottom-left-radius:4px}
+  .msg.claude p{margin:0 0 8px} .msg.claude p:last-child{margin:0}
+  .msg ul{margin:4px 0 8px;padding-left:20px}
+  .quinte{margin-top:10px;font-size:13px}
+  .quinte summary{cursor:pointer;color:var(--grigio)}
+  .quinte code{display:block;margin-top:6px;background:#101216;color:#E9E6DF;font:12.5px/1.5 var(--mono);padding:8px 10px;border-radius:8px;white-space:pre-wrap}
+  .bozza{background:var(--bianco);border:1px solid var(--linea);border-radius:10px;padding:12px 14px;margin:8px 0;font-size:14.5px}
+  .scrive{align-self:flex-start;color:var(--grigio);font-size:14px}
+  .vuoto{margin:auto;text-align:center;color:var(--grigio);max-width:34ch;font-size:15px}
+  .ricomincia{all:unset;cursor:pointer;font-size:13px;color:var(--grigio);text-decoration:underline;margin-top:6px;align-self:flex-start}
+
+  /* squadre */
+  .schema-comune{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;margin-top:8px}
+  @media (max-width:860px){.schema-comune{grid-template-columns:1fr}}
+  .pc{background:var(--bianco);border:1px solid var(--linea);border-radius:var(--raggio);padding:18px}
+  .pc h3{display:flex;justify-content:space-between}
+  .archivio{font:13px/1.5 var(--mono);background:var(--carta);border-radius:8px;padding:8px 10px;margin-top:8px}
+  .nuvola{text-align:center;background:var(--inchiostro);color:#fff;border-radius:var(--raggio);padding:18px;min-width:220px}
+  .nuvola p{margin:6px 0 0;font:12.5px/1.5 var(--mono);color:#CFCBC2}
+
+  /* consigli */
+  .consigli{counter-reset:c;display:grid;gap:12px;grid-template-columns:repeat(2,1fr);padding:0;list-style:none;margin:0}
+  @media (max-width:860px){.consigli{grid-template-columns:1fr}}
+  .consigli li{background:var(--bianco);border:1px solid var(--linea);border-radius:var(--raggio);padding:18px 20px}
+  .consigli li p{margin:4px 0 0;color:var(--grigio);font-size:15.5px}
+
+  /* faq */
+  details.faq{background:var(--bianco);border:1px solid var(--linea);border-radius:12px;padding:0 18px;margin-bottom:10px}
+  details.faq summary{cursor:pointer;padding:16px 0;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:12px}
+  details.faq summary::after{content:"+";color:var(--grigio);font-weight:400}
+  details.faq[open] summary::after{content:"–"}
+  details.faq p{margin:0 0 16px;color:var(--grigio)}
+
+  footer{padding:40px 0 64px;color:var(--grigio);font-size:14px;border-top:1px solid var(--linea)}
+
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.tappa{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="cima">
+  <div class="contenitore">
+    <div class="marchio"><b></b> LeadForge · ALL2SOLVE · ALL2DIGITAL</div>
+    <h1>Claude trova le aziende. Tu le contatti.</h1>
+    <p class="sottotitolo">LeadForge è il quaderno di Claude per la ricerca clienti: trova aziende, controlla il loro sito, dice perché vale la pena scrivergli e prepara il messaggio. Il messaggio lo mandi sempre tu.</p>
+    <ul class="indice">
+      <li><a href="#cos-e">1 · Cos'è</a></li>
+      <li><a href="#installa">2 · Installazione</a></li>
+      <li><a href="#giro">3 · Come lavora</a></li>
+      <li><a href="#prova">4 · Prova simulata</a></li>
+      <li><a href="#squadra">5 · Lavorare in due</a></li>
+      <li><a href="#meglio">6 · Sfruttarla al meglio</a></li>
+      <li><a href="#problemi">7 · Se qualcosa non va</a></li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- 1 -->
+<section id="cos-e">
+  <div class="contenitore">
+    <div class="numero">01</div>
+    <h2>Cos'è, in trenta secondi</h2>
+    <p class="intro">Non è un programma con bottoni: lo usa Claude al posto tuo. Tu parli con Claude in italiano normale («trovami imprese di pulizia a Roma», «a chi scrivo oggi?»), Claude lancia LeadForge, legge le risposte e ti dice cosa fare.</p>
+    <div class="griglia g3">
+      <div class="scheda">
+        <span class="etichetta e-claude">Lo fa Claude</span>
+        <h3>Trova e controlla</h3>
+        <p>Raccoglie aziende da fonti permesse, apre il loro sito e assegna un punteggio con i motivi scritti, per esempio «sito senza modulo di contatto», «molte squadre su contratti ricorrenti».</p>
+      </div>
+      <div class="scheda">
+        <span class="etichetta e-claude">Lo fa Claude</span>
+        <h3>Verifica e scrive</h3>
+        <p>Per le aziende migliori controlla di persona i motivi, salva le prove e scrive la bozza del messaggio con il tono giusto per il brand.</p>
+      </div>
+      <div class="scheda">
+        <span class="etichetta e-tu">Lo fai tu</span>
+        <h3>Mandi e racconti</h3>
+        <p>Leggi la bozza, la mandi a mano (email, LinkedIn, WhatsApp) e dici a Claude com'è andata. LeadForge tiene il conto e ti ricorda chi ricontattare.</p>
+      </div>
+    </div>
+    <div class="griglia g2" style="margin-top:16px">
+      <div class="scheda">
+        <span class="etichetta e-solve">ALL2SOLVE</span>
+        <h3>Imprese di pulizia</h3>
+        <p>Stiamo costruendo un software per le imprese di pulizia. Qui <strong>non si vende</strong>: si chiede alle imprese un'intervista di 15 minuti per capire come lavorano.</p>
+      </div>
+      <div class="scheda">
+        <span class="etichetta e-digital">ALL2DIGITAL</span>
+        <h3>Siti e automazioni</h3>
+        <p>Aziende con una buona reputazione ma un sito debole, o con molto lavoro fatto a mano. Si propone qualcosa di concreto e gratuito per aprire il discorso.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section id="installa">
+  <div class="contenitore">
+    <div class="numero">02</div>
+    <h2>Installazione: una volta sola</h2>
+    <p class="intro">Servono dieci minuti. Dopo, LeadForge si aggiorna da solo: ogni volta che Claude lo usa controlla se c'è una versione nuova e la scarica, compreso il manuale che legge Claude.</p>
+    <ol class="passi">
+      <li>
+        <div>
+          <h3>Controlla di avere l'app Claude</h3>
+          <p>Serve l'app Claude per Windows con la scheda <strong>Code</strong>, già collegata al tuo account. Se non ce l'hai, scaricala da <a href="https://claude.ai/download">claude.ai/download</a>.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h3>Lancia l'installatore</h3>
+          <p>Premi il tasto Windows, scrivi <strong>PowerShell</strong> e aprilo. Incolla questa riga e premi Invio:</p>
+          <div class="comando"><code id="cmd-installa">irm https://raw.githubusercontent.com/rufoemanuele30/leadforge/main/installa/installa.ps1 | iex</code><button type="button" data-copia="cmd-installa">Copia</button></div>
+          <p class="nota">In alternativa, scarica <strong>Installa LeadForge.bat</strong> dalla pagina del progetto su GitHub e aprilo con un doppio clic. Se Windows dice «ha protetto il PC», scegli «Ulteriori informazioni» e poi «Esegui comunque».</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h3>Rispondi a due domande</h3>
+          <p>L'installatore controlla Python e, se manca, ti chiede il permesso di installarlo. Poi chiede il <strong>tuo nome</strong> (Claude lo usa per dire «questa la mandi tu») e, se c'è già, il percorso della <strong>cartella in comune</strong> (vedi il capitolo 5). Puoi lasciarla vuota e impostarla dopo.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h3>Apri Claude e di' «usa leadforge»</h3>
+          <p>Nell'app Claude apri la scheda <strong>Code</strong> e scegli come cartella <code>LeadForge</code>, dentro la tua cartella utente. Scrivi:</p>
+          <div class="comando"><code id="cmd-primo">usa leadforge</code><button type="button" data-copia="cmd-primo">Copia</button></div>
+          <p class="nota">La prima volta Claude ti chiede su quale brand lavori (ALL2SOLVE o ALL2DIGITAL) e conferma le impostazioni. Dalla volta dopo parte direttamente dal lavoro del giorno.</p>
+        </div>
+      </li>
+    </ol>
+    <div class="attenzione"><strong>Cosa resta sul tuo PC e non va online:</strong> l'elenco delle aziende, le bozze, le note e le impostazioni (cartella <code>LeadForge\dati</code>). Su GitHub c'è solo il programma.</div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section id="giro">
+  <div class="contenitore">
+    <div class="numero">03</div>
+    <h2>Come lavora: il giro di ogni giorno</h2>
+    <p class="intro">Ogni sessione parte dalla stessa domanda: «cosa c'è da fare oggi?». Clicca le tappe per vedere chi fa cosa e cosa puoi dire a Claude.</p>
+    <div class="giro" role="tablist" aria-label="Le tappe del giro">
+      <button class="tappa" role="tab" aria-selected="true" data-tappa="0"><small>01</small><strong>Cosa c'è oggi</strong><span class="chi claude">Claude</span></button>
+      <button class="tappa" role="tab" aria-selected="false" data-tappa="1"><small>02</small><strong>Aziende nuove</strong><span class="chi claude">Claude</span></button>
+      <button class="tappa" role="tab" aria-selected="false" data-tappa="2"><small>03</small><strong>Verifica dei motivi</strong><span class="chi claude">Claude</span></button>
+      <button class="tappa" role="tab" aria-selected="false" data-tappa="3"><small>04</small><strong>La bozza</strong><span class="chi claude">Claude</span></button>
+      <button class="tappa" role="tab" aria-selected="false" data-tappa="4"><small>05</small><strong>Invio</strong><span class="chi tu">Tu</span></button>
+      <button class="tappa" role="tab" aria-selected="false" data-tappa="5"><small>06</small><strong>Risposte e seguiti</strong><span class="chi tu">Tu + Claude</span></button>
+    </div>
+    <div class="dettaglio-tappa" id="dettaglio-tappa" role="tabpanel" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section id="prova">
+  <div class="contenitore">
+    <div class="numero">04</div>
+    <h2>Prova simulata</h2>
+    <p class="intro">Una mattina di lavoro su ALL2SOLVE, finta ma realistica. Clicca le frasi a sinistra nell'ordine: vedrai cosa risponde Claude e, aprendo «dietro le quinte», il comando che lancia. Le aziende sono inventate.</p>
+    <div class="simulatore">
+      <div class="suggerimenti" id="suggerimenti"></div>
+      <div class="finestra">
+        <div class="barra"><i></i><i></i><i></i><span>Claude · Code · LeadForge</span><span class="spazio etichetta e-solve" id="spazio-attivo" style="margin-bottom:0">ALL2SOLVE</span></div>
+        <div class="chat" id="chat" aria-live="polite">
+          <p class="vuoto">Clicca la prima frase a sinistra per iniziare.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section id="squadra">
+  <div class="contenitore">
+    <div class="numero">05</div>
+    <h2>Lavorare in due senza pestarsi i piedi</h2>
+    <p class="intro">Ognuno ha il suo LeadForge sul suo PC, con due archivi separati: uno per ALL2SOLVE e uno per ALL2DIGITAL. Una <strong>cartella in comune</strong> sincronizzata fa da bacheca: ogni PC ci scrive chi sta seguendo e chi non vuole essere contattato, e legge cosa scrivono gli altri.</p>
+    <div class="schema-comune">
+      <div class="pc">
+        <h3>Il tuo PC <span class="etichetta e-tu" style="margin:0">tu</span></h3>
+        <div class="archivio">dati\all2solve.sqlite<br>dati\all2digital.sqlite</div>
+      </div>
+      <div class="nuvola">
+        <strong>Cartella in comune</strong>
+        <p>all2solve\tuo-nome.json<br>all2solve\altro-pc.json<br>all2digital\…</p>
+      </div>
+      <div class="pc">
+        <h3>L'altro PC <span class="etichetta e-claude" style="margin:0">collega</span></h3>
+        <div class="archivio">dati\all2solve.sqlite<br>dati\all2digital.sqlite</div>
+      </div>
+    </div>
+    <div class="griglia g3" style="margin-top:20px">
+      <div class="scheda"><h3>Chi tocca per primo</h3><p>Un'azienda è «tua» da quando Claude ti scrive la prima bozza. Sull'altro PC non compare più tra quelle da contattare e la bozza viene bloccata.</p></div>
+      <div class="scheda"><h3>Chi dice «no grazie»</h3><p>Se un'azienda chiede di non essere contattata, Claude la toglie e lo scrive nella bacheca: viene esclusa anche sull'altro PC.</p></div>
+      <div class="scheda"><h3>Chi segue cosa</h3><p>Chiedi a Claude <em>«chi segue cosa?»</em>: ti mostra per ogni PC le aziende in corso e a che punto sono.</p></div>
+    </div>
+    <h3 style="margin-top:32px">Come si crea la cartella in comune (Google Drive)</h3>
+    <ol class="passi" style="margin-top:12px">
+      <li><div><h3>Una persona la crea e la condivide</h3><p>Su drive.google.com: Nuovo › Cartella, nome <strong>LeadForge comune</strong>, poi Condividi con l'altra persona come «Editor».</p></div></li>
+      <li><div><h3>L'altra la aggiunge al suo Drive</h3><p>In «Condivisi con me»: tasto destro sulla cartella › Organizza › <strong>Aggiungi scorciatoia</strong> › Il mio Drive. Senza questo passaggio Drive per desktop non la sincronizza.</p></div></li>
+      <li><div><h3>Tutti e due la danno a LeadForge</h3><p>Con Google Drive per desktop installato, la cartella è in <code>G:\Il mio Drive\LeadForge comune</code> (la lettera può cambiare). Basta dire a Claude: <em>«imposta la cartella comune su G:\Il mio Drive\LeadForge comune»</em>.</p></div></li>
+    </ol>
+    <p class="nota">Va bene anche OneDrive o Dropbox: conta solo che la cartella si sincronizzi su tutti e due i PC.</p>
+  </div>
+</section>
+
+<!-- 6 -->
+<section id="meglio">
+  <div class="contenitore">
+    <div class="numero">06</div>
+    <h2>Come sfruttarla al meglio</h2>
+    <p class="intro">Il punteggio automatico serve a scegliere chi guardare. A far rispondere le aziende sono la verifica e il messaggio giusto.</p>
+    <ul class="consigli">
+      <li><strong>Parti sempre da «usa leadforge»</strong><p>Claude legge la coda del giorno: prima le bozze da mandare e i seguiti in scadenza, poi le aziende nuove. Così non si dimentica nessuno.</p></li>
+      <li><strong>Pochi ma verificati</strong><p>Meglio cinque aziende controllate bene che trenta a caso. Chiedi «verifica le prime tre e scrivimi i messaggi».</p></li>
+      <li><strong>Pretendi la prova</strong><p>Ogni motivo salvato ha una prova: un link o una misura. Se Claude scrive «il sito è lento», chiedigli «dove l'hai visto?».</p></li>
+      <li><strong>Racconta sempre com'è andata</strong><p>«L'ho mandato», «mi ha risposto», «non interessa»: se Claude lo sa, tiene il conto e ti ricorda i seguiti al momento giusto.</p></li>
+      <li><strong>Prima la rete calda</strong><p>Conosci un'azienda? Di' «aggiungi Pulizie Bianchi, sito pulizie-bianchi.it, me l'ha presentata Laura». Un contatto caldo vale dieci contatti freddi.</p></li>
+      <li><strong>Non insistere</strong><p>Al massimo 3 messaggi, a 4 giorni l'uno dall'altro, e ognuno con qualcosa di nuovo, mai «ti ricordi di me?». Dopo il terzo senza risposta l'azienda si chiude da sola.</p></li>
+      <li><strong>Correggi le bozze</strong><p>Se una bozza non ti convince, dillo: «più corta», «meno formale», «togli la parola gratuita». Claude la riscrive e la salva.</p></li>
+      <li><strong>Cambia brand con una frase</strong><p>«Passa ad ALL2DIGITAL» e Claude lavora sull'altro archivio. I due non si mescolano mai.</p></li>
+    </ul>
+    <div class="griglia g2" style="margin-top:20px">
+      <div class="scheda">
+        <h3>Cosa LeadForge non fa (apposta)</h3>
+        <p>Non manda messaggi: li mandi tu. Non legge Instagram, Facebook, LinkedIn e Google Maps, perché lo vietano: da lì i profili li incolli tu. Non aggira blocchi o CAPTCHA. Tiene solo dati di aziende, non di persone.</p>
+      </div>
+      <div class="scheda">
+        <h3>Fonti di aziende</h3>
+        <p>Imprese di pulizia da ProntoPro (in automatico), elenchi CSV, aziende che incolli tu. La ricerca su Google funziona solo con una chiave Google Places salvata in <code>dati\places_key.txt</code>; senza chiave il resto funziona lo stesso.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section id="problemi">
+  <div class="contenitore">
+    <div class="numero">07</div>
+    <h2>Se qualcosa non va</h2>
+    <details class="faq"><summary>Claude non sa cos'è LeadForge</summary><p>La skill non è installata. Rilancia la riga d'installazione del capitolo 2: aggiorna il programma e reinstalla il manuale di Claude. Poi apri una chat nuova.</p></details>
+    <details class="faq"><summary>«Python non trovato»</summary><p>Rilancia l'installatore e rispondi «s» quando propone di installare Python. Se non funziona, installa Python 3.13 da python.org spuntando «Add python.exe to PATH» e rilancia l'installatore.</p></details>
+    <details class="faq"><summary>Come so che ho l'ultima versione?</summary><p>Chiedi a Claude «che versione di leadforge sto usando?». Il controllo degli aggiornamenti avviene al massimo ogni 10 minuti; per forzarlo di' «aggiorna leadforge».</p></details>
+    <details class="faq"><summary>L'altro PC non vede le mie aziende</summary><p>Controlla che la cartella in comune sia sincronizzata (icona di Drive con la spunta verde) e che tutti e due abbiate impostato la stessa. Chiedi a Claude «chi segue cosa?»: vedrai la data dell'ultimo aggiornamento di ogni PC.</p></details>
+    <details class="faq"><summary>Voglio scrivere a un'azienda che segue l'altra persona</summary><p>Parlatene prima. Se siete d'accordo, di' a Claude «scrivi lo stesso, l'abbiamo deciso insieme»: userà l'opzione per forzare, che esiste solo per questo caso.</p></details>
+    <details class="faq"><summary>Ho perso o rovinato qualcosa</summary><p>I dati stanno in <code>LeadForge\dati</code> e gli aggiornamenti non li toccano mai. Prima di cambiare cose importanti, fai una copia di quella cartella.</p></details>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="contenitore">LeadForge · strumento interno di ALL2SOLVE e ALL2DIGITAL · guida aggiornata a dicembre 2026</div>
+</footer>
+
+<script>
+  // Tappe del giro
+  const TAPPE = [
+    {testo:"<p>Claude lancia LeadForge e legge la coda del giorno, già in ordine di urgenza: bozze da mandare, seguiti da scrivere, scadenze, aziende migliori ancora da contattare.</p><p>Se la coda è vuota, propone di cercare aziende nuove.</p>",
+     frasi:["usa leadforge","a chi scrivo oggi?","com'è la pipeline?"]},
+    {testo:"<p>Per ALL2SOLVE Claude prende le imprese di pulizia da ProntoPro, rispettando le regole del sito: una pagina ogni 2 secondi e stop al primo blocco. Per ALL2DIGITAL si parte dalla rete calda, da elenchi o dalla ricerca Google, se c'è la chiave.</p><p>Poi controlla in automatico il sito di ognuna e calcola il punteggio.</p>",
+     frasi:["trovami 30 imprese di pulizia a Roma","aggiungi Pulizie Bianchi, sito pulizie-bianchi.it","importa questo elenco (allega il CSV)"]},
+    {testo:"<p>Il punteggio automatico legge solo la home. Per le migliori Claude apre davvero il sito, controlla che sia la stessa impresa (nome, comune, partita IVA) e cerca il motivo forte: dove il lavoro passa a mano, cosa manca al sito.</p><p>Ogni scoperta si salva con una prova, così la prossima chat non rifà il lavoro.</p>",
+     frasi:["verifica le prime tre","perché questa ha 40 punti?","dove l'hai visto?"]},
+    {testo:"<p>Claude scrive il messaggio al «noi» del brand, mai a nome di una persona. Mette il motivo più forte e un'offerta concreta, e resta corto. Per ALL2SOLVE chiede un'intervista di 15 minuti e non vende.</p><p>La bozza resta salvata finché non la mandi.</p>",
+     frasi:["scrivimi il messaggio per l'email","più corto e meno formale","fammelo per LinkedIn"]},
+    {testo:"<p>Copi la bozza e la mandi tu, a mano, dal tuo account. LeadForge non manda mai niente da solo.</p><p>Appena l'hai mandata, dillo a Claude: segna il messaggio 1 di 3 e da quel momento l'azienda è «tua» anche per l'altro PC.</p>",
+     frasi:["l'ho mandata","l'ho mandata su WhatsApp invece che per email"]},
+    {testo:"<p>Racconta com'è andata: Claude aggiorna lo stato (risposta, intervista, call, proposta, cliente, perso). Se non rispondono, dopo 4 giorni ti propone il messaggio successivo con un'offerta nuova; dopo il terzo senza risposta l'azienda si chiude.</p>",
+     frasi:["mi hanno risposto, intervista giovedì alle 10","non sono interessati","mi hanno chiesto di non scrivergli più"]}
+  ];
+  const tappe = document.querySelectorAll(".tappa");
+  const det = document.getElementById("dettaglio-tappa");
+  function mostraTappa(i){
+    tappe.forEach((t,j)=>t.setAttribute("aria-selected", String(i===j)));
+    const t = TAPPE[i];
+    det.innerHTML = `<div>${t.testo}</div><div><h3>Cosa puoi dire</h3>${t.frasi.map(f=>`<span class="frase">«${f}»</span>`).join("")}</div>`;
+  }
+  tappe.forEach((t,i)=>t.addEventListener("click",()=>mostraTappa(i)));
+  mostraTappa(0);
+
+  // Copia comandi
+  document.querySelectorAll("[data-copia]").forEach(b=>b.addEventListener("click",async()=>{
+    const testo = document.getElementById(b.dataset.copia).textContent;
+    try{ await navigator.clipboard.writeText(testo); b.textContent="Copiato"; }
+    catch{ b.textContent="Seleziona e copia"; }
+    setTimeout(()=>b.textContent="Copia",1800);
+  }));
+
+  // Simulatore
+  const SCENE = [
+    {tu:"usa leadforge",
+     claude:`<p>Buongiorno! Ecco cosa c'è oggi su <strong>ALL2SOLVE</strong>:</p>
+       <ul><li><strong>1 seguito in scadenza:</strong> Lucida Service non ha risposto al primo messaggio di 4 giorni fa. Tocca al secondo, con qualcosa di nuovo.</li>
+       <li><strong>2 imprese da verificare:</strong> Splendor Pulizie (38 punti) e Casa Brillante (31 punti).</li></ul>
+       <p>Ti propongo di cercarne anche di nuove a Roma. Partiamo da quelle nuove?</p>`,
+     quinte:"lf.py prossimi"},
+    {tu:"sì, trovami 30 imprese di pulizia a Roma",
+     claude:`<p>Fatto. Ho letto 30 schede pubbliche su ProntoPro: <strong>22 nuove</strong>, 5 erano già in archivio e 3 le segue già l'altro PC, quindi le lascio a lui.</p>
+       <p>Ho controllato i siti di tutte. Le migliori tre:</p>
+       <ul><li><strong>Splendor Pulizie</strong>: 38 punti, condomini e uffici, cercano personale</li>
+       <li><strong>Pulito Sì</strong>: 35 punti, 4 squadre, nessun modulo di contatto</li>
+       <li><strong>Casa Brillante</strong>: 31 punti, case vacanza in centro</li></ul>`,
+     quinte:"lf.py prontopro --area roma --max 30\nlf.py controlla\nlf.py classifica --lente pulizie"},
+    {tu:"verifica Splendor Pulizie e scrivimi il messaggio",
+     claude:`<p>Ho aperto il sito: è la stessa impresa (stesso comune e stessa partita IVA della scheda). Ho trovato due motivi veri, già salvati con la prova:</p>
+       <ul><li>la pagina «Lavora con noi» è un vero annuncio per 3 addetti ai condomini, quindi gestiscono squadre in crescita;</li>
+       <li>i preventivi si chiedono solo per telefono, quindi tutto passa a mano.</li></ul>
+       <p>Ecco la bozza per l'email:</p>
+       <div class="bozza">Buongiorno, siamo ALL2SOLVE: stiamo costruendo un gestionale per le imprese di pulizia che lavorano su condomini e uffici. Dal vostro sito vediamo che state cercando nuovi addetti: è proprio la fase che vogliamo capire meglio. Ci raccontereste in 15 minuti al telefono come organizzate turni e squadre? Non vendiamo nulla, e in cambio vi mandiamo il riepilogo di quello che ci diranno le altre imprese.</div>
+       <p>La mandi tu. Quando l'hai mandata, dimmelo.</p>`,
+     quinte:"lf.py mostra 14\nlf.py osserva 14 --lente pulizie --punti 10 --motivo \"Cercano 3 addetti ai condomini\" --prova \"https://…/lavora-con-noi\"\nlf.py bozza 14 --canale email --file bozza.txt"},
+    {tu:"l'ho mandata",
+     claude:`<p>Segnato: <strong>messaggio 1 di 3</strong> a Splendor Pulizie, per email. Da adesso l'altro PC la vede come tua.</p>
+       <p>Se non rispondono, tra 4 giorni te lo ricordo e ti preparo un secondo messaggio con qualcosa di nuovo.</p>`,
+     quinte:"lf.py mandato 14 --bozza 9"},
+    {tu:"mi hanno risposto: intervista giovedì alle 10",
+     claude:`<p>Ottimo! Ho segnato <strong>intervista</strong> per giovedì 10 dicembre, e la bozza del seguito è stata scartata.</p>
+       <p>Dopo l'intervista raccontami cosa hanno detto: lo salvo nelle note dell'impresa.</p>`,
+     quinte:"lf.py segna 14 risposta --stato intervista --prossimo 2026-12-10 --nota \"Intervista giovedì alle 10\""},
+    {tu:"chi segue cosa?",
+     claude:`<p>Su ALL2SOLVE, oggi:</p>
+       <ul><li><strong>Tu:</strong> 1 intervista, 2 in sequenza</li>
+       <li><strong>Altro PC:</strong> 5 in sequenza, 1 risposta, aggiornato stamattina alle 9:40</li></ul>
+       <p>Nessuna azienda in comune: non vi state pestando i piedi.</p>`,
+     quinte:"lf.py squadra"},
+    {tu:"passa ad ALL2DIGITAL",
+     claude:`<p>Ora lavoro sull'archivio <strong>ALL2DIGITAL</strong>, quello dei siti e delle automazioni. Le imprese di pulizia restano nell'altro.</p>
+       <p>Qui la coda ha 3 palestre da verificare. Vuoi che parta dalla prima?</p>`,
+     quinte:"lf.py --spazio all2digital prossimi", spazio:"digital"}
+  ];
+  const sugg = document.getElementById("suggerimenti");
+  const chat = document.getElementById("chat");
+  const badge = document.getElementById("spazio-attivo");
+  let passo = 0;
+  function disegnaSuggerimenti(){
+    sugg.innerHTML = `<div class="titoletto">Frasi da provare, in ordine</div>` + SCENE.map((s,i)=>
+      `<button type="button" data-i="${i}" ${i!==passo?"disabled":""}>${i<passo?"✓ ":""}«${s.tu}»</button>`).join("") +
+      (passo>0?`<button type="button" class="ricomincia" id="ricomincia">Ricomincia la prova</button>`:"");
+    sugg.querySelectorAll("button[data-i]").forEach(b=>b.addEventListener("click",()=>parla(+b.dataset.i)));
+    const r = document.getElementById("ricomincia");
+    if(r) r.addEventListener("click",ricomincia);
+  }
+  function aggiungi(html, classe){
+    const d = document.createElement("div");
+    d.className = classe; d.innerHTML = html; chat.appendChild(d);
+    chat.scrollTop = chat.scrollHeight; return d;
+  }
+  function parla(i){
+    if(i!==passo) return;
+    if(passo===0) chat.innerHTML="";
+    const s = SCENE[i];
+    aggiungi(s.tu.replace(/</g,"&lt;"),"msg tu");
+    passo++; disegnaSuggerimenti();
+    sugg.querySelectorAll("button").forEach(b=>b.disabled=true);
+    const scrive = aggiungi("Claude sta lavorando…","scrive");
+    const attesa = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 900;
+    setTimeout(()=>{
+      scrive.remove();
+      if(s.spazio==="digital"){ badge.textContent="ALL2DIGITAL"; badge.className="spazio etichetta e-digital"; }
+      aggiungi(`${s.claude}<details class="quinte"><summary>Dietro le quinte: cosa ha lanciato Claude</summary><code>${s.quinte.replace(/</g,"&lt;")}</code></details>`,"msg claude");
+      disegnaSuggerimenti();
+      if(passo===SCENE.length) aggiungi("<strong>Fine della prova.</strong> Nella realtà è uguale: parli normalmente e Claude lancia i comandi.","scrive");
+    }, attesa);
+  }
+  function ricomincia(){
+    passo=0; chat.innerHTML='<p class="vuoto">Clicca la prima frase a sinistra per iniziare.</p>';
+    badge.textContent="ALL2SOLVE"; badge.className="spazio etichetta e-solve"; disegnaSuggerimenti();
+  }
+  disegnaSuggerimenti();
+</script>
+</body>
+</html>

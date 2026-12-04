@@ -1,0 +1,116 @@
+---
+name: leadforge
+description: Come una chat usa LeadForge 2, lo strumento di ALL2DIGITAL (siti e automazioni con l'AI per le aziende) e di ALL2SOLVE (software per settore, si parte dalle imprese di pulizia) per trovare aziende da contattare, controllarne il sito, dare un punteggio con i motivi (lenti «sito», «automazioni» e «pulizie»), salvare le verifiche e le bozze dei messaggi, tenere il conto dei contatti (al massimo 3 messaggi, mandati a mano dalla persona) e coordinarsi con il resto della squadra. Usala quando chi lavora dice «usa leadforge», «trova lead», «trova aziende», «trova clienti», «prospect», «chi contattiamo», «a chi scrivo oggi», «ricontatti», «com'è la pipeline», «imprese di pulizia», «interviste ALL2SOLVE», «chi segue cosa», o passa un elenco di aziende, un CSV o un contatto da segnare. Il comando di partenza è sempre «prossimi».
+---
+
+# LeadForge 2: istruzioni per la chat
+
+- **Cartella del programma:** `{{CARTELLA}}`
+- **Python:** `{{PYTHON}}`
+- **Comando:** `{{PYTHON}} {{CARTELLA}}\lf.py <comando>`. Qui sotto `python lf.py` vuol dire questo comando completo, da lanciare con la cartella del programma come cartella corrente. Ogni comando risponde in JSON; in caso di errore risponde `{"errore": ...}` con codice 1.
+- **Per le persone:** il riepilogo `dati\report-<spazio>.html` (uno per brand), con le bozze da mandare in cima.
+- **Aggiornamenti:** il programma si aggiorna da solo da GitHub, e con lui anche questa skill. `python lf.py versione` dice quale versione gira, `python lf.py aggiorna` forza il controllo.
+- **Chi usa LeadForge:** si chiama come risulta da `python lf.py imposta`. Nei messaggi ai clienti non compare mai il suo nome (vedi §2).
+
+## 0. Prima volta su questo PC
+Si fa una volta sola. Lancia `python lf.py imposta` (senza opzioni: mostra le impostazioni di adesso).
+1. **Nome.** Se non c'è, chiedilo alla persona e salvalo: `python lf.py imposta --nome "Nome"`.
+2. **Brand su cui lavora.** Chiedi quale dei due:
+   - **ALL2SOLVE:** software per le imprese di pulizia. Non si vende: si chiede un'intervista di 15 minuti al titolare.
+   - **ALL2DIGITAL:** siti e automazioni con l'AI per le aziende.
+
+   Salvalo: `python lf.py imposta --spazio all2solve` oppure `--spazio all2digital`. Chi li segue tutti e due usa `--spazio` a ogni comando (vedi sotto).
+3. **Cartella in comune.** Chiedi se la squadra ha una cartella sincronizzata (Google Drive, OneDrive o Dropbox) dove ogni PC scrive il suo file. Se sì, chiedi il percorso e impostalo: `python lf.py imposta --cartella-comune "C:\percorso"`. Se non c'è ancora, si lavora da soli e si imposta più avanti.
+4. Poi si parte da `prossimi`.
+
+## Spazi e squadra
+- **Due archivi separati:** `dati\all2solve.sqlite` e `dati\all2digital.sqlite`. Le aziende, i punteggi e i contatti di un brand non si mescolano con quelli dell'altro.
+- **Opzione globale `--spazio all2solve|all2digital`:** va messa a ogni comando per lavorare nell'altro archivio. Senza, si usa quello impostato con `imposta`.
+- **`python lf.py squadra`:** mostra chi segue cosa, leggendo i file degli altri PC nella cartella in comune. Si lancia a inizio lavoro e prima di prendere in carico un'azienda.
+- **Un'azienda seguita da un altro PC non si tocca:** niente bozze, niente messaggi, niente cambi di stato. Si dice alla persona chi la segue.
+- **`bozza --forza`** scavalca questo blocco. Si usa solo se le due persone hanno deciso insieme che l'azienda passa a chi sta lavorando adesso; mai di propria iniziativa.
+
+## 1. Si parte sempre da qui
+```
+python lf.py prossimi
+```
+Restituisce la coda di lavoro, in ordine. Ogni voce ha `azione`, `perche` e `comando`:
+
+| azione | Cosa fa la chat |
+|---|---|
+| `far_mandare_bozza` | Mostra la bozza alla persona. Solo quando lei dice di averla mandata: `mandato <id> --bozza <n>`. |
+| `scrivere_seguito` | Non hanno risposto. Si scrive il messaggio successivo con un'offerta nuova, mai un «ti ricordi?». |
+| `passo_in_scadenza` | Si chiede alla persona com'è andata (call, proposta), poi `segna`. |
+| `controllare_siti` | `controlla` |
+| `verificare_e_scrivere` | Il lavoro vero, vedi §2. |
+
+Se la coda è vuota servono aziende nuove (§3).
+
+## 2. Verificare e scrivere: il lavoro che fa la differenza
+Il punteggio automatico legge solo la home e i dati Google. Basta per scegliere chi guardare, non per scrivere. Per ogni azienda proposta:
+1. `python lf.py mostra <id>`: dati, controllo del sito, motivi, storia, e `regole_messaggio` (le regole giuste per il tipo di messaggio).
+2. **Verifica i motivi con i tuoi strumenti**, non fidarti del punteggio. Se hai le skill `scelta-skill`, `seo-audit` o simili, usale per analizzare il sito; altrimenti fai a mano questi passi:
+   - **Apri il sito davvero** (non basta l'indirizzo salvato).
+   - **Controlla che sia la stessa impresa:** stesso nome, stesso comune, stessa partita IVA (di solito nel piè di pagina). Le omonimie sono frequenti, soprattutto con nomi generici come «Ditta di pulizie»: se non torna, non è loro.
+   - **Lente sito:** cerca chicche di design, retention e conversione (come si presenta, come convince, come si fa contattare, cosa si vede da telefono), non semplici difetti di manutenzione o aggiornamenti mancanti. Cerca i punti dove una buona reputazione non si traduce in un sito che porta clienti.
+   - **Lente automazioni:** cerca dove il lavoro passa a mano: preventivi richiesti per telefono o email, moduli senza risposta automatica, prenotazioni via messaggio, orari e turni scritti a mano, ordini o richieste copiate da un posto all'altro. Se hai la skill `agenzia-ai` usala; altrimenti cerca questi segnali sul sito, nelle recensioni e nel modo in cui si fanno contattare.
+   - **Lente pulizie:** squadre, lavoro ricorrente (condomini, uffici, case vacanza), «cerca personale».
+3. Ogni cosa trovata e verificata si salva, così la prossima volta non si rifà il lavoro:
+   ```
+   python lf.py osserva <id> --lente automazioni --punti 10 --motivo "frase citabile" --prova "url o misura"
+   ```
+   - Senza `--prova` non viene salvata.
+   - I punti vanno da -20 a +20. Sono negativi se scopri che non conviene: azienda troppo piccola, sito appena rifatto, chat già presente.
+   - Un motivo automatico che risulta falso si segnala con un'osservazione negativa e la spiegazione.
+4. **Scrivi la bozza.** Se hai le skill `draft-outreach` e `voce-e-testi` usale. In ogni caso valgono queste regole, che sono anche in `regole_messaggio` dentro `mostra`:
+   - **Voce d'agenzia:** parla il brand (ALL2DIGITAL o ALL2SOLVE) al «noi». Mai il nome di una persona, mai la prima persona singolare («io», «ti scrivo io»).
+   - **Il motivo più forte e verificato:** si parte da una cosa che hai visto tu con i tuoi strumenti. Mai citare un dato che non hai controllato.
+   - **Un'offerta concreta e gratuita** (un'idea, una misura, una bozza). Il primo messaggio non vende.
+   - **Nessuna richiesta di tempo** nel primo messaggio (niente «hai 15 minuti per una call?»).
+   - **Corto.** Poche righe, niente elenchi di servizi, niente frasi da modulo.
+   - **Per ALL2SOLVE (imprese di pulizia):** si chiede un'intervista di 15 minuti al titolare su come organizza squadre, turni, ore e clienti. Non si vende niente. Si dice al «noi» che si sta costruendo uno strumento per le imprese di pulizia e si vuole capire prima come lavorano; si dà un motivo per dire sì (un riassunto di cosa fanno gli altri titolari, o una prova gratuita quando lo strumento è pronto); si cita una cosa vera e verificata di loro (condomini, case vacanza, squadre).
+   - Al massimo 3 messaggi, a 4 giorni di distanza.
+5. `python lf.py bozza <id> --canale linkedin --file bozza.txt`. Per i testi con virgolette meglio `--file`.
+6. **In chat, alla persona:** il testo, il canale, il motivo e la prova. Il messaggio lo manda lei, a mano.
+
+## 3. Aziende nuove
+- **Imprese di pulizia (ALL2SOLVE):** `python lf.py prontopro --area roma --max 30`.
+  - Legge la sitemap pubblica di ProntoPro e una scheda per impresa; salta le persone singole e prova a indovinare il sito dal nome («da confermare» nelle note).
+  - Per chi non ha il sito: cercalo con la ricerca web e salvalo con `python lf.py sito <id> <url>`. Finché non c'è, la lente «sito» non lo conta come «senza sito».
+  - **Il sito indovinato va sempre aperto prima di usarlo** (stesso nome, comune, P.IVA). In una prova due su quattro erano di imprese omonime di altre città; il codice ora chiede anche il comune in pagina, ma i nomi generici restano dubbi.
+  - Anche «cerca personale» va controllato: spesso «Lavora con noi» è solo il modulo per il curriculum. Se è così, `osserva` con -12.
+  - Senza un canale pubblico (né sito, né email, né social) l'impresa si scarta: non si scrive fingendo una richiesta di preventivo.
+  - In coda (`prossimi`) le imprese di pulizia entrano anche in classe C: per un'intervista bastano segnali più deboli.
+- **Rete calda prima di tutto:** clienti e conoscenti della persona, contatti passati dai colleghi, chi scrive dai contenuti.
+  ```
+  python lf.py aggiungi "Nome" --sito x.it --settore ... --citta ... --chi "chi ce l'ha passata" --note "il segnale"
+  ```
+- **Elenchi:** `python lf.py importa file.csv`. Colonne `nome; sito; settore; citta; note; fonte`; virgola o punto e virgola.
+- **Google Places:** `python lf.py cerca "studio dentistico" --citta "Roma Prati" --pagine 1`.
+  - Serve il file `dati\places_key.txt` con una chiave Google creata dalla persona (vedi `LEGGIMI.md`). Se manca, diglielo in una riga: la chat non digita né legge a schermo la chiave.
+  - Ogni pagina è una chiamata, con 1.000 chiamate gratis al mese. Cerca zone e settori precisi, mai «aziende Roma».
+- **Dopo ogni inserimento:** `python lf.py controlla`.
+- **Testo delle recensioni** (cerca frasi come «non rispondono», «preventivo», «attesa»): `python lf.py recensioni <id>`. Solo per chi è già tra i migliori, perché costa.
+
+## 4. Registrare quello che succede
+- **La persona ha mandato:** `mandato <id> --bozza <n>`. Senza bozza: `mandato <id> --canale email --nota "..."`.
+- **Hanno risposto:** `segna <id> risposta --stato risposto --nota "cosa hanno detto"`. Le bozze in attesa si scartano da sole.
+- **Intervista accettata (ALL2SOLVE):** `segna <id> risposta --stato intervista --prossimo AAAA-MM-GG --nota "..."`. Gli appunti dell'intervista vanno in `segna <id> nota`.
+- **Call fissata:** `segna <id> call --stato call --prossimo AAAA-MM-GG --nota "..."`. Se hai le skill `call-prep` e `call-summary` usale prima e dopo la call.
+- **Proposta, cliente, perso:** `segna <id> nota --stato proposta|cliente|perso`.
+- **Chiedono di non essere contattati:** `dimentica <id>`. Cancellati ed esclusi per sempre.
+
+## 5. Regole che lo strumento fa già rispettare (non aggirarle)
+- **Al massimo 3 messaggi, a 4 giorni l'uno dall'altro.** Dopo il terzo senza risposta l'azienda diventa «perso» da sola.
+- **Le osservazioni richiedono una prova.**
+- **Dati Google:** dopo 30 giorni si svuotano. Restano nome, sito e `place_id`.
+- **Scraping sì, con tre limiti nel codice:** solo ciò che il robots.txt permette, una richiesta ogni 2 secondi, stop al primo blocco (403, 429, CAPTCHA) senza aggirarlo. Ogni lettura passa da `pubblico.leggi_pagina`.
+  - Instagram, LinkedIn, Facebook, Google Maps e le ricerche di PagineGialle lo vietano nel robots.txt: da lì i profili li incolla la persona e la chat li mette con `aggiungi --chi instagram`.
+  - Si tengono solo dati aziendali: le schede di persone singole si saltano.
+- **LeadForge non manda niente.** I messaggi li manda sempre la persona, a mano.
+- **Un'azienda seguita da un altro PC non si tocca** (vedi «Spazi e squadra»).
+
+## 6. Se qualcosa non va
+- Il programma si aggiorna da solo a ogni avvio (al massimo un controllo ogni 10 minuti). `python lf.py versione` mostra versione, cartella, python e percorso di questa skill; `python lf.py aggiorna` forza l'aggiornamento.
+- Se il controllo non raggiunge GitHub si lavora con la versione che c'è: non è un errore.
+- Non si modificano a mano i file del programma: al prossimo aggiornamento verrebbero sostituiti. Le segnalazioni vanno a chi mantiene LeadForge.
