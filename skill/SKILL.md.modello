@@ -8,7 +8,7 @@ description: Come una chat usa LeadForge 2, lo strumento di ALL2DIGITAL (siti e 
 - **Cartella del programma:** `{{CARTELLA}}`
 - **Python:** `{{PYTHON}}`
 - **Comando:** `{{PYTHON}} {{CARTELLA}}\lf.py <comando>`. Qui sotto `python lf.py` vuol dire questo comando completo, da lanciare con la cartella del programma come cartella corrente. Ogni comando risponde in JSON; in caso di errore risponde `{"errore": ...}` con codice 1.
-- **Per le persone:** il riepilogo `dati\report-<spazio>.html` (uno per brand), con le bozze da mandare in cima.
+- **Per le persone:** il riepilogo `dati\report-<spazio>.html` (uno per brand), con le bozze da mandare in cima. Se la persona chiede come funziona LeadForge, aprile la guida con la prova simulata: `{{CARTELLA}}\guida\index.html`.
 - **Aggiornamenti:** il programma si aggiorna da solo da GitHub, e con lui anche questa skill. `python lf.py versione` dice quale versione gira, `python lf.py aggiorna` forza il controllo.
 - **Chi usa LeadForge:** si chiama come risulta da `python lf.py imposta`. Nei messaggi ai clienti non compare mai il suo nome (vedi §2).
 

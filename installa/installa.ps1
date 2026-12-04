@@ -96,11 +96,11 @@ function Installa-LeadForge {
             return
         }
         New-Item -ItemType Directory -Path $cartella -Force | Out-Null
-        foreach ($nome in @('leadforge', 'skill', 'installa')) {
+        foreach ($nome in @('leadforge', 'skill', 'installa', 'guida')) {
             $vecchia = Join-Path $cartella $nome
             if (Test-Path -LiteralPath $vecchia) { Remove-Item -LiteralPath $vecchia -Recurse -Force }
         }
-        foreach ($nome in @('lf.py', 'leadforge', 'skill', 'installa', 'LEGGIMI.md')) {
+        foreach ($nome in @('lf.py', 'leadforge', 'skill', 'installa', 'guida', 'LEGGIMI.md')) {
             $origine = Join-Path $nuova $nome
             if (Test-Path -LiteralPath $origine) { Copy-Item -LiteralPath $origine -Destination $cartella -Recurse -Force }
         }

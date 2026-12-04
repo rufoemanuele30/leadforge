@@ -2,6 +2,14 @@
 
 **Lo usa una chat di Claude, non una persona:** chi lavora scrive «usa leadforge» e la chat apre la skill `leadforge`, che è il manuale d'uso. Ogni comando risponde in JSON e `prossimi` dice alla chat cosa fare adesso. Per le persone c'è `dati/report-<spazio>.html`, con in cima le bozze da mandare a mano.
 
+**Installazione, uso e prova simulata per chi comincia:** apri `guida/index.html`. Per installare su un PC Windows basta incollare in PowerShell:
+
+```
+irm https://raw.githubusercontent.com/rufoemanuele30/leadforge/main/installa/installa.ps1 | iex
+```
+
+Da lì LeadForge si aggiorna da solo, compresa la skill di Claude.
+
 Trova aziende da fonti lecite, ne controlla il sito, dà un punteggio «opportunità» con i motivi scritti, salva le verifiche fatte dalla chat (`osserva`, sempre con una prova) e le bozze dei messaggi (`bozza`), e tiene il conto dei contatti.
 
 ## Due spazi

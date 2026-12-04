@@ -24,7 +24,7 @@ DATI = APP / "dati"
 VERSIONE = APP / "VERSIONE"
 ULTIMO_CONTROLLO = DATI / ".ultimo_controllo"
 INTERVALLO = 10 * 60  # secondi: 60 richieste l'ora è il limite dell'API GitHub senza login
-DA_SOSTITUIRE = ("lf.py", "leadforge", "skill", "installa", "LEGGIMI.md", "VERSIONE")
+DA_SOSTITUIRE = ("lf.py", "leadforge", "skill", "installa", "guida", "LEGGIMI.md", "VERSIONE")
 
 
 def _url_versione() -> str:
