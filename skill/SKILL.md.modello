@@ -1,6 +1,6 @@
 ---
 name: leadforge
-description: Come una chat usa LeadForge 2, lo strumento di ALL2DIGITAL (siti e automazioni con l'AI per le aziende) e di ALL2SOLVE (software per settore, si parte dalle imprese di pulizia) per trovare aziende da contattare, controllarne il sito, dare un punteggio con i motivi (lenti «sito», «automazioni» e «pulizie»), salvare le verifiche e le bozze dei messaggi, tenere il conto dei contatti (al massimo 3 messaggi, mandati a mano dalla persona) e coordinarsi con il resto della squadra. Usala quando chi lavora dice «usa leadforge», «trova lead», «trova aziende», «trova clienti», «prospect», «chi contattiamo», «a chi scrivo oggi», «ricontatti», «com'è la pipeline», «imprese di pulizia», «interviste ALL2SOLVE», «chi segue cosa», o passa un elenco di aziende, un CSV o un contatto da segnare. Il comando di partenza è sempre «prossimi».
+description: Come una chat usa LeadForge 2, lo strumento di ALL2DIGITAL (siti e automazioni con l'AI per le aziende) e di ALL2SOLVE (software per settore, si parte dalle imprese di pulizia) per trovare aziende da contattare, controllarne il sito, dare un punteggio con i motivi (lenti «sito», «automazioni» e «pulizie»), preparare il giro delle visite di persona (il primo contatto) e il discorso da fare, registrare com'è andata e il consenso del titolare ai messaggi, salvare le bozze dei messaggi, tenere il conto dei contatti (al massimo 5 passaggi e 3 messaggi, mandati a mano dalla persona) e coordinarsi con il resto della squadra. Usala quando chi lavora dice «usa leadforge», «trova lead», «trova aziende», «trova clienti», «prospect», «chi contattiamo», «chi visito», «giro», «sono passato da…», «a chi scrivo oggi», «ricontatti», «com'è la pipeline», «imprese di pulizia», «interviste ALL2SOLVE», «chi segue cosa», o passa un elenco di aziende, un CSV o un contatto da segnare. Il comando di partenza è sempre «prossimi».
 ---
 
 # LeadForge 2: istruzioni per la chat
@@ -38,6 +38,8 @@ Restituisce la coda di lavoro, in ordine. Ogni voce ha `azione`, `perche` e `com
 
 | azione | Cosa fa la chat |
 |---|---|
+| `fare_visita` | La visita è preparata: la persona va dal titolare; dopo, `visita <id> --esito ...` (§2b). |
+| `tornare_in_visita` | È il giorno del ritorno: `giro` per la scheda, con una cosa nuova da portare. |
 | `far_mandare_bozza` | Mostra la bozza alla persona. Solo quando lei dice di averla mandata: `mandato <id> --bozza <n>`. |
 | `scrivere_seguito` | Non hanno risposto. Si scrive il messaggio successivo con un'offerta nuova, mai un «ti ricordi?». |
 | `passo_in_scadenza` | Si chiede alla persona com'è andata (call, proposta), poi `segna`. |
@@ -62,16 +64,39 @@ Il punteggio automatico legge solo la home e i dati Google. Basta per scegliere 
    - Senza `--prova` non viene salvata.
    - I punti vanno da -20 a +20. Sono negativi se scopri che non conviene: azienda troppo piccola, sito appena rifatto, chat già presente.
    - Un motivo automatico che risulta falso si segnala con un'osservazione negativa e la spiegazione.
-4. **Scrivi la bozza.** Se hai le skill `draft-outreach` e `voce-e-testi` usale. In ogni caso valgono queste regole, che sono anche in `regole_messaggio` dentro `mostra`:
+4. **Prepara il primo contatto: è la visita, non un messaggio** (§2b). Email e WhatsApp a freddo non si scrivono: il Garante (provv. n. 351 del 14/05/2026) li vieta senza consenso anche verso indirizzi aziendali, e `bozza` li blocca. LinkedIn e Instagram passano con un avviso, perché per loro le regole non sono verificate: meglio comunque la visita o una presentazione.
+5. **Scrivi il discorso o il messaggio.** Se hai le skill `draft-outreach` e `voce-e-testi` usale. In ogni caso valgono queste regole, che sono anche in `regole_messaggio` dentro `mostra`:
    - **Voce d'agenzia:** parla il brand (ALL2DIGITAL o ALL2SOLVE) al «noi». Mai il nome di una persona, mai la prima persona singolare («io», «ti scrivo io»).
    - **Il motivo più forte e verificato:** si parte da una cosa che hai visto tu con i tuoi strumenti. Mai citare un dato che non hai controllato.
    - **Un'offerta concreta e gratuita** (un'idea, una misura, una bozza). Il primo messaggio non vende.
    - **Nessuna richiesta di tempo** nel primo messaggio (niente «hai 15 minuti per una call?»).
    - **Corto.** Poche righe, niente elenchi di servizi, niente frasi da modulo.
    - **Per ALL2SOLVE (imprese di pulizia):** si chiede un'intervista di 15 minuti al titolare su come organizza squadre, turni, ore e clienti. Non si vende niente. Si dice al «noi» che si sta costruendo uno strumento per le imprese di pulizia e si vuole capire prima come lavorano; si dà un motivo per dire sì (un riassunto di cosa fanno gli altri titolari, o una prova gratuita quando lo strumento è pronto); si cita una cosa vera e verificata di loro (condomini, case vacanza, squadre).
-   - Al massimo 3 messaggi, a 4 giorni di distanza.
-5. `python lf.py bozza <id> --canale linkedin --file bozza.txt`. Per i testi con virgolette meglio `--file`.
-6. **In chat, alla persona:** il testo, il canale, il motivo e la prova. Il messaggio lo manda lei, a mano.
+   - Al massimo 3 messaggi, a 4 giorni di distanza, e 5 passaggi in tutto contando le visite.
+6. `python lf.py bozza <id> --file discorso.txt` salva il discorso per la visita (il canale di default è «di persona»). Per un messaggio a chi ha dato il consenso o ha già risposto: `--canale whatsapp` o `--canale email`. Per i testi con virgolette meglio `--file`.
+7. **In chat, alla persona:** il discorso o il testo, il canale, il motivo e la prova. Il messaggio lo manda lei, a mano; in visita ci va lei.
+
+## 2b. Il giro: le visite di persona
+Il metodo viene dallo studio su 213 casi veri (`formazione\vendita\acquisizione-dal-vivo\STRATEGIA.md` sul PC di chi mantiene LeadForge). In breve: pochi lead scelti, una zona e un settore alla volta. Si va dal titolare nell'ora morta con la sua bozza già fatta e si parla del suo problema. Lo scopo della prima visita è fissarne una seconda.
+1. `python lf.py giro --zona "Monteverde" --quanti 8` dà prima chi aspetta un ritorno, poi le migliori mai viste nella zona. Per ognuna ci sono indirizzo, passaggi fatti, motivi, prove, ultima visita e consenso, più il `metodo` da ripassare con la persona. La zona si cerca in indirizzo, città e note.
+2. **Per ogni azienda prepara:**
+   - il foglio A4 sul cliente: tre motivi verificati con la prova, cosa gli fanno perdere detto a parole (mai numeri inventati), il caso più vicino in due righe, il QR con l'informativa breve quando sarà pronta (va ancora preparata e fatta vedere a un legale);
+   - la bozza da mostrare sul telefono: la home rifatta oppure, per ALL2SOLVE, la schermata del suo problema risolto. Si mostra e non si lascia;
+   - il discorso, salvato con `bozza`.
+3. **Ripassa con la persona come si fa la visita:**
+   - si chiede del titolare; se non c'è, si prendono il nome e l'ora in cui trovarlo, e si va via;
+   - se c'è, una domanda sul suo problema e poi la bozza;
+   - il prezzo solo se lo chiede, e come fascia;
+   - si esce con un secondo incontro fissato, giorno e ora.
+4. **Dopo la visita** la persona ti racconta com'è andata e tu registri:
+   ```
+   python lf.py visita <id> --esito assente|parlato|incontro|no --nota "cosa ha detto, quando trovarlo" [--prossimo AAAA-MM-GG] [--consenso whatsapp,email]
+   ```
+   - `assente`: il titolare non c'era. `parlato`: ci ha parlato. `incontro`: secondo incontro fissato, con la data in `--prossimo`. `no`: non gli interessa.
+   - Se ha detto «mandatemelo su WhatsApp» o «per email», quello è il consenso: va in `--consenso`. Se lo ha dato in un altro modo, si usa `consenso <id> --canali whatsapp --come "..."`.
+   - Il ritorno di default è fra 7 giorni. Al quinto passaggio senza secondo incontro l'azienda si chiude da sola.
+5. **Imprese di pulizia:** il titolare è spesso nei cantieri, quindi alla prima visita si chiede quando trovarlo in ufficio. Lo scopo resta l'intervista di 15 minuti, e valgono anche le presentazioni da colleghi o associazioni.
+6. **Telefonate:** prima di chiamare si controlla il Registro delle opposizioni.
 
 ## 3. Aziende nuove
 - **Imprese di pulizia (ALL2SOLVE):** `python lf.py prontopro --area roma --max 30`.
@@ -93,6 +118,8 @@ Il punteggio automatico legge solo la home e i dati Google. Basta per scegliere 
 - **Testo delle recensioni** (cerca frasi come «non rispondono», «preventivo», «attesa»): `python lf.py recensioni <id>`. Solo per chi è già tra i migliori, perché costa.
 
 ## 4. Registrare quello che succede
+- **La persona è passata di persona:** `visita <id> --esito ...` (§2b).
+- **Il titolare accetta messaggi scritti:** `consenso <id> --canali whatsapp,email --come "..."`.
 - **La persona ha mandato:** `mandato <id> --bozza <n>`. Senza bozza: `mandato <id> --canale email --nota "..."`.
 - **Hanno risposto:** `segna <id> risposta --stato risposto --nota "cosa hanno detto"`. Le bozze in attesa si scartano da sole.
 - **Intervista accettata (ALL2SOLVE):** `segna <id> risposta --stato intervista --prossimo AAAA-MM-GG --nota "..."`. Gli appunti dell'intervista vanno in `segna <id> nota`.
@@ -102,6 +129,8 @@ Il punteggio automatico legge solo la home e i dati Google. Basta per scegliere 
 
 ## 5. Regole che lo strumento fa già rispettare (non aggirarle)
 - **Al massimo 3 messaggi, a 4 giorni l'uno dall'altro.** Dopo il terzo senza risposta l'azienda diventa «perso» da sola.
+- **Al massimo 5 passaggi in tutto** (visite più messaggi). Al quinto senza secondo incontro si chiude.
+- **Email e WhatsApp solo con il consenso** annotato, oppure quando il titolare ha già risposto o ci ha incontrato.
 - **Le osservazioni richiedono una prova.**
 - **Dati Google:** dopo 30 giorni si svuotano. Restano nome, sito e `place_id`.
 - **Scraping sì, con tre limiti nel codice:** solo ciò che il robots.txt permette, una richiesta ogni 2 secondi, stop al primo blocco (403, 429, CAPTCHA) senza aggirarlo. Ogni lettura passa da `pubblico.leggi_pagina`.

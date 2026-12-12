@@ -32,7 +32,9 @@ CREATE TABLE IF NOT EXISTS aziende (
     stato TEXT DEFAULT 'nuovo',
     passo INTEGER DEFAULT 0,          -- messaggi mandati nella sequenza (max 3)
     prossimo TEXT DEFAULT '',         -- data del prossimo contatto
-    creato TEXT NOT NULL
+    creato TEXT NOT NULL,
+    visite INTEGER DEFAULT 0,         -- passaggi di persona (visite + messaggi: max 5)
+    consenso TEXT DEFAULT ''          -- canali scritti che il titolare ha accettato, con data e come
 );
 CREATE UNIQUE INDEX IF NOT EXISTS aziende_dominio ON aziende(dominio) WHERE dominio <> '';
 CREATE TABLE IF NOT EXISTS controlli (
@@ -95,6 +97,12 @@ def apri(spazio):
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys = ON")
     con.executescript(SCHEMA)
+    # Archivi creati prima delle visite (12/12/2026): le colonne nuove si aggiungono senza toccare i dati.
+    colonne = {r["name"] for r in con.execute("PRAGMA table_info(aziende)")}
+    for nome, tipo in (("visite", "INTEGER DEFAULT 0"), ("consenso", "TEXT DEFAULT ''")):
+        if nome not in colonne:
+            con.execute(f"ALTER TABLE aziende ADD COLUMN {nome} {tipo}")
+    con.commit()
     return con
 
 

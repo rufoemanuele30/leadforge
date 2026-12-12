@@ -10,7 +10,9 @@ irm https://raw.githubusercontent.com/rufoemanuele30/leadforge/main/installa/ins
 
 Da lì LeadForge si aggiorna da solo, compresa la skill di Claude.
 
-Trova aziende da fonti lecite, ne controlla il sito, dà un punteggio «opportunità» con i motivi scritti, salva le verifiche fatte dalla chat (`osserva`, sempre con una prova) e le bozze dei messaggi (`bozza`), e tiene il conto dei contatti.
+Trova aziende da fonti lecite, ne controlla il sito, dà un punteggio «opportunità» con i motivi scritti, salva le verifiche fatte dalla chat (`osserva`, sempre con una prova), prepara il giro delle visite di persona (`giro`, `visita`) e le bozze (`bozza`), e tiene il conto dei contatti.
+
+**Il primo contatto è la visita.** Email e WhatsApp promozionali a un'impresa, anche all'indirizzo aziendale, richiedono il consenso: il Garante l'ha ribadito con il provv. n. 351 del 14/05/2026. Per questo `bozza` li blocca finché il titolare non li ha accettati (`consenso`) o non ha risposto.
 
 ## Due spazi
 
@@ -78,7 +80,10 @@ Tutti accettano `--spazio` (vedi sopra).
 | `classifica [--lente L]` | le migliori ancora da contattare (lente di default: la prima dello spazio) |
 | `mostra <id>` | tutto su un'azienda |
 | `osserva <id> --lente --punti --motivo --prova` | motivo verificato dalla chat |
-| `bozza <id> --canale --file [--forza]` | bozza del prossimo messaggio |
+| `giro [--zona Z] [--lente L]` | le aziende da visitare: prima i ritorni in scadenza, poi le migliori mai viste, con prove e metodo |
+| `visita <id> --esito assente\|parlato\|incontro\|no [--consenso whatsapp,email]` | registra una visita di persona (visite e messaggi: al massimo 5 passaggi) |
+| `consenso <id> --canali whatsapp,email --come "..."` | annota i canali scritti accettati dal titolare |
+| `bozza <id> [--canale] --file [--forza]` | il discorso per la visita (default «di persona») o un messaggio; email e WhatsApp solo con il consenso |
 | `mandato <id> --bozza <n>` | registra quello che è stato mandato a mano (al massimo 3) |
 | `segna <id> risposta\|call\|nota --stato ...` | risposte e passaggi di stato; in `all2solve` c'è lo stato `intervista` |
 | `dimentica <id>` | richiesta di non contatto |

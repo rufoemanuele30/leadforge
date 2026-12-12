@@ -44,7 +44,8 @@ def pagina(con):
             g = json.loads(r["google"]) if r["google"] else {}
             meta = " · ".join(x for x in (
                 r["settore"], r["citta"], f"{g['voto']} su {g['recensioni']} recensioni" if g.get("voto") else "",
-                f"stato: {r['stato']}" + (f", messaggio {r['passo']}/3" if r["passo"] else ""),
+                f"stato: {r['stato']}" + (f", messaggio {r['passo']}/3" if r["passo"] else "")
+                + (f", visite {r['visite']}" if r["visite"] else ""),
                 f"prossimo: {r['prossimo']}" if r["prossimo"] else "", f"fonte: {r['fonte']}") if x)
             sito = (f'<a href="{html.escape(r["sito"])}" rel="noreferrer" target="_blank">{html.escape(r["dominio"] or r["sito"])}</a>'
                     if r["sito"] else "senza sito")
@@ -78,19 +79,25 @@ document.querySelectorAll('section:not([data-lente=sempre])').forEach(s=>s.hidde
 
 
 REGOLE_MESSAGGIO = [
-    "Si parte dal motivo più forte e verificato: mai citare un dato che non hai visto tu con i tuoi strumenti.",
-    "Il primo messaggio non vende: offre una cosa concreta e gratuita (un'idea, una misura, una bozza).",
-    "Niente richiesta di tempo nel primo messaggio; al massimo 3 messaggi a 4 giorni di distanza.",
-    "Scrivi con la skill draft-outreach e voce-e-testi; salva con «bozza»; lo manda a mano {nome}.",
+    "Primo contatto = visita al titolare nell'ora morta (comando «giro»): email e WhatsApp a freddo no, serve il consenso "
+    "(Garante n. 351 del 14/05/2026). Lo scopo della prima visita è fissare un secondo incontro, non firmare.",
+    "Prepara per la visita: tre motivi verificati con la prova, una bozza da mostrare sul telefono (non da lasciare), "
+    "il caso più vicino in due righe. Mai citare un dato che non hai visto tu.",
+    "Si parla del problema del titolare, non del «sito»; il prezzo solo se lo chiede, come fascia.",
+    "Dopo la visita: «visita <id> --esito ...»; se dice «mandatemelo su WhatsApp» aggiungi --consenso whatsapp.",
+    "Messaggi scritti solo con il consenso o dopo una sua risposta; al massimo 5 passaggi in tutto (visite e messaggi), "
+    "3 messaggi al massimo; li manda a mano {nome}. Testi con draft-outreach e voce-e-testi.",
 ]
 
-# Imprese di pulizia (ALL2SOLVE): prima si ascolta, poi si vende. Il messaggio chiede un'intervista.
+# Imprese di pulizia (ALL2SOLVE): prima si ascolta, poi si vende. La prima visita chiede un'intervista.
 REGOLE_INTERVISTA = [
     "Obiettivo: 15 minuti di intervista al titolare su come organizza squadre, turni, ore e clienti. Non si vende niente.",
+    "Primo contatto: visita in ufficio (il titolare spesso è nei cantieri: chiedi quando trovarlo) o presentazione da un "
+    "collega o da un'associazione; email e WhatsApp a freddo no, serve il consenso (Garante n. 351 del 14/05/2026).",
     "Parla ALL2SOLVE al «noi»: stiamo costruendo uno strumento per le imprese di pulizia e vogliamo capire prima come lavorano.",
     "Dai un motivo per dire sì: un riassunto di cosa fanno gli altri titolari, o una prova gratuita quando lo strumento è pronto.",
     "Cita una cosa vera e verificata di loro (condomini, case vacanza, squadre); mai un dato che non hai visto.",
-    "Corto, al massimo 3 messaggi a 4 giorni di distanza; salva con «bozza»; lo manda a mano {nome}.",
+    "Dopo la visita: «visita <id> --esito ...»; al massimo 5 passaggi in tutto; i messaggi li manda a mano {nome}.",
     "Dopo il sì: segna con --stato intervista e la data; le risposte vanno in «segna ... nota».",
 ]
 

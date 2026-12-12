@@ -75,6 +75,11 @@ def cmd_prossimi(con, a):
     coda, seguite_da_altri = [], []
     for b in con.execute("SELECT b.id, b.azienda_id, a.nome, b.canale, b.passo FROM bozze b JOIN aziende a ON a.id = b.azienda_id "
                          "WHERE b.stato = 'da_approvare' ORDER BY b.id"):
+        if b["canale"] == "di persona":
+            coda.append({"azione": "fare_visita", "azienda_id": b["azienda_id"], "nome": b["nome"], "bozza_id": b["id"],
+                         "perche": f"Visita preparata: {nome} va dal titolare con il foglio e la bozza sul telefono; poi si registra com'è andata.",
+                         "comando": _comando(a, f"visita {b['azienda_id']} --esito assente|parlato|incontro|no --nota \"...\"")})
+            continue
         coda.append({"azione": "far_mandare_bozza", "azienda_id": b["azienda_id"], "nome": b["nome"], "bozza_id": b["id"],
                      "perche": f"Bozza del messaggio {b['passo']}/3 su {b['canale']} in attesa: mostrala a {nome}; "
                                "quando dice che l'ha mandata registra con «mandato».",
@@ -85,6 +90,10 @@ def cmd_prossimi(con, a):
             coda.append({"azione": "scrivere_seguito", "azienda_id": r["id"], "nome": r["nome"],
                          "perche": f"Nessuna risposta al messaggio {r['passo']}: tocca al {r['passo'] + 1}/3, con un'offerta nuova, non un sollecito.",
                          "comando": _comando(a, f"mostra {r['id']}")})
+        elif r["stato"] == "visitato":
+            coda.append({"azione": "tornare_in_visita", "azienda_id": r["id"], "nome": r["nome"],
+                         "perche": f"È il giorno del ritorno ({r['prossimo']}): passaggio con una cosa nuova, non lo stesso discorso.",
+                         "comando": _comando(a, "giro")})
         elif r["stato"] != "in_sequenza":
             coda.append({"azione": "passo_in_scadenza", "azienda_id": r["id"], "nome": r["nome"],
                          "perche": f"Stato «{r['stato']}» con scadenza {r['prossimo']}: chiedi a {nome} com'è andata.",
@@ -112,7 +121,7 @@ def cmd_prossimi(con, a):
             coda.append({"azione": "verificare_e_scrivere", "lente": lente, "azienda_id": r["id"], "nome": r["nome"],
                          "punti": r["punti"], "classe": r["classe"],
                          "perche": "Tra le migliori non ancora contattate: verifica i motivi con i tuoi strumenti, aggiungi quello "
-                                   "che trovi con «osserva», poi scrivi la bozza.",
+                                   "che trovi con «osserva», poi preparala per il giro (visita). Messaggi scritti solo con il consenso.",
                          "comando": _comando(a, f"mostra {r['id']}")})
     for r in con.execute("SELECT id, nome, citta, dominio, place_id FROM aziende a WHERE stato IN ('nuovo', 'scelto') "
                          "AND NOT EXISTS (SELECT 1 FROM bozze b WHERE b.azienda_id = a.id AND b.stato = 'da_approvare') "
@@ -223,12 +232,106 @@ def cmd_osserva(con, a):
     return {"azienda_id": a.id, "punteggi": report.mostra(con, a.id, _nome(a))["punteggi"]}
 
 
+METODO_GIRO = [
+    "Una zona e un settore alla volta; si va dal titolare nell'ora morta (bar e ristoranti: pomeriggio; gli altri si provano e si misurano).",
+    "Si porta: tre motivi verificati con la prova, la bozza sul telefono da mostrare (non da lasciare), il caso più vicino in due righe, "
+    "il QR con l'informativa breve quando sarà pronta (dati presi da internet: art. 14 GDPR).",
+    "Se il titolare non c'è: nome e ora in cui trovarlo, e via; niente fogli a chi non decide.",
+    "Se c'è: una domanda sul suo problema, poi la bozza; prezzo solo se lo chiede, come fascia; lo scopo è il secondo incontro con data.",
+    "Se dice «mandatemelo su WhatsApp/email» è il consenso: si annota con --consenso. Senza, niente messaggi scritti.",
+    "Al massimo 5 passaggi in tutto, poi si chiude. Metodo intero: formazione/vendita/acquisizione-dal-vivo/STRATEGIA.md.",
+]
+
+
+def _ultima_visita(con, azienda_id):
+    r = con.execute("SELECT data, nota FROM contatti WHERE azienda_id = ? AND tipo = 'visita' ORDER BY id DESC LIMIT 1",
+                    (azienda_id,)).fetchone()
+    return f"{r['data']}: {r['nota']}" if r else None
+
+
+def cmd_giro(con, a):
+    """Le aziende da visitare in una zona: prima chi aspetta un ritorno, poi le migliori mai viste."""
+    lente = a.lente or _lenti()[0]
+    if lente not in _lenti():
+        raise SystemExit(f"La lente {lente} non fa parte dello spazio {db.SPAZIO}: lenti disponibili, {', '.join(_lenti())}.")
+    zona = (a.zona or "").strip().lower()
+    righe = con.execute(
+        "SELECT a.*, p.punti, p.classe, p.motivi FROM aziende a JOIN punteggi p ON p.azienda_id = a.id AND p.lente = ? "
+        "WHERE a.stato IN ('nuovo', 'scelto', 'visitato') ORDER BY p.punti DESC", (lente,)).fetchall()
+    oggi = db.oggi()
+    ritorni, nuove = [], []
+    for r in righe:
+        g = json.loads(r["google"]) if r["google"] else {}
+        indirizzo = g.get("indirizzo", "")
+        if zona and zona not in " ".join((r["nome"], r["citta"] or "", r["note"] or "", indirizzo)).lower():
+            continue
+        if db.escluso(con, r["dominio"], r["place_id"] or "") or (r["stato"] != "visitato" and comune.trova(a.ctx.altri, r)):
+            continue
+        if crm.passaggi(r) >= crm.MAX_PASSAGGI:
+            continue
+        scheda = {"azienda_id": r["id"], "nome": r["nome"], "indirizzo": indirizzo or r["citta"], "settore": r["settore"],
+                  "sito": r["sito"] or None, "stato": r["stato"], "passaggi": f"{crm.passaggi(r)}/{crm.MAX_PASSAGGI}",
+                  "punti": r["punti"], "classe": r["classe"],
+                  "motivi": [m for p, m in json.loads(r["motivi"]) if p > 0][:3],
+                  "prove": [{"motivo": o["motivo"], "prova": o["prova"]} for o in con.execute(
+                      "SELECT motivo, prova FROM osservazioni WHERE azienda_id = ? AND lente = ? AND punti > 0 ORDER BY punti DESC",
+                      (r["id"], lente))],
+                  "ultima_visita": _ultima_visita(con, r["id"]), "consenso": r["consenso"] or None}
+        if r["stato"] == "visitato":
+            if r["prossimo"] and r["prossimo"] <= oggi:
+                ritorni.append(scheda)
+        elif r["classe"] in (("A", "B", "C") if lente == "pulizie" else ("A", "B")):
+            nuove.append(scheda)
+    giro = ritorni + nuove[:max(0, a.quanti - len(ritorni))]
+    return {"lente": lente, "zona": a.zona or "tutte", "oggi": oggi, "ritorni": len(ritorni), "giro": giro, "metodo": METODO_GIRO,
+            "poi": "Prepara per ognuna il foglio e la bozza da mostrare; dopo ogni visita: "
+                   + _comando(a, "visita <id> --esito assente|parlato|incontro|no --nota \"...\""),
+            "nota": "" if giro else "Nessuna azienda da visitare qui: prova un'altra zona o trovane di nuove (cerca, importa, aggiungi)."}
+
+
+def cmd_visita(con, a):
+    azienda = con.execute("SELECT dominio, place_id FROM aziende WHERE id = ?", (a.id,)).fetchone()
+    if not azienda:
+        raise SystemExit(f"Nessuna azienda con id {a.id}.")
+    if db.escluso(con, azienda["dominio"], azienda["place_id"] or ""):
+        raise SystemExit("Ha chiesto di non essere contattata: niente visite. Usa «dimentica» per toglierla.")
+    canali = [c.strip() for c in (a.consenso or "").split(",") if c.strip()]
+    esito = crm.registra_visita(con, a.id, a.esito, a.nota, a.prossimo or "", canali)
+    con.execute("UPDATE bozze SET stato = 'mandata' WHERE azienda_id = ? AND stato = 'da_approvare' AND canale = 'di persona'", (a.id,))
+    con.commit()
+    report.pagina(con)
+    poi = {"assente": "Torna nell'ora che ti hanno detto (scrivila con --prossimo la prossima volta).",
+           "parlato": "Annota cosa ha detto; al prossimo passaggio porta una cosa nuova, non lo stesso discorso.",
+           "incontro": "Prepara la diagnosi del secondo incontro (agenzia-ai §3-4) e metti la data con --prossimo.",
+           "no": "Chiusa. Se ha chiesto di non essere più contattata usa «dimentica»."}[a.esito]
+    if esito["chiusa"]:
+        poi = f"Chiusa: {crm.MAX_PASSAGGI} passaggi senza secondo incontro. Non si torna."
+    return {"azienda_id": a.id, **esito, "poi": poi}
+
+
+def cmd_consenso(con, a):
+    canali = [c.strip() for c in a.canali.split(",") if c.strip()]
+    if not canali:
+        raise SystemExit("Indica i canali, es. --canali whatsapp,email")
+    voce = crm.aggiungi_consenso(con, a.id, canali, a.come)
+    con.commit()
+    return {"azienda_id": a.id, "consenso": voce}
+
+
 def cmd_bozza(con, a):
-    azienda = con.execute("SELECT nome, citta, dominio, place_id, passo FROM aziende WHERE id = ?", (a.id,)).fetchone()
+    azienda = con.execute("SELECT nome, citta, dominio, place_id, passo, visite, stato, consenso FROM aziende WHERE id = ?",
+                          (a.id,)).fetchone()
     if not azienda:
         raise SystemExit(f"Nessuna azienda con id {a.id}.")
     if db.escluso(con, azienda["dominio"], azienda["place_id"] or ""):
         raise SystemExit("Ha chiesto di non essere contattata (su questo PC o su un altro): niente bozza. Usa «dimentica» per toglierla.")
+    in_conversazione = azienda["stato"] in crm.STATI_IN_CONVERSAZIONE
+    if a.canale in crm.CANALI_CON_CONSENSO and not in_conversazione and not crm.ha_consenso(azienda, a.canale):
+        raise SystemExit(f"Su {a.canale} a freddo serve il consenso del titolare (Garante, provv. n. 351 del 14/05/2026, "
+                         "anche per indirizzi aziendali). Prima la visita («giro») o una presentazione; quando dice sì, "
+                         f"annotalo con «consenso {a.id} --canali {a.canale}». Oppure prepara la visita con --canale \"di persona\".")
+    avviso = ("Regole del Garante sui messaggi a freddo su LinkedIn e Instagram non verificate: preferisci la visita o una presentazione."
+              if a.canale in ("linkedin", "instagram") and not in_conversazione else "")
     altrove = comune.trova(a.ctx.altri, azienda)
     if altrove and not a.forza:
         m = altrove[0]
@@ -236,6 +339,8 @@ def cmd_bozza(con, a):
                          "Se l'avete deciso insieme, rilancia con --forza.")
     if azienda["passo"] >= crm.MAX_MESSAGGI:
         raise SystemExit("Ha già ricevuto 3 messaggi: niente quarto messaggio.")
+    if crm.passaggi(azienda) >= crm.MAX_PASSAGGI and not in_conversazione:
+        raise SystemExit(f"Ha già avuto {crm.MAX_PASSAGGI} passaggi (visite e messaggi) senza risposta: si chiude.")
     testo = open(a.file, encoding="utf-8").read().strip() if a.file else (a.testo or "").strip()
     if not testo:
         raise SystemExit("Serve il testo: --testo \"...\" oppure --file bozza.txt")
@@ -245,9 +350,15 @@ def cmd_bozza(con, a):
     con.execute("UPDATE aziende SET stato = 'scelto' WHERE id = ? AND stato = 'nuovo'", (a.id,))
     con.commit()
     report.pagina(con)
-    return {"bozza_id": cur.lastrowid, "passo": azienda["passo"] + 1, "parole": len(testo.split()),
-            "poi": f"Mostra la bozza a {_nome(a)}. Quando dice che l'ha mandata: "
-                   + _comando(a, f"mandato {a.id} --bozza {cur.lastrowid}")}
+    if a.canale == "di persona":
+        poi = (f"È il discorso per la visita: mostralo a {_nome(a)} con il foglio. Dopo la visita: "
+               + _comando(a, f"visita {a.id} --esito assente|parlato|incontro|no"))
+    else:
+        poi = f"Mostra la bozza a {_nome(a)}. Quando dice che l'ha mandata: " + _comando(a, f"mandato {a.id} --bozza {cur.lastrowid}")
+    esito = {"bozza_id": cur.lastrowid, "passo": azienda["passo"] + 1, "parole": len(testo.split()), "poi": poi}
+    if avviso:
+        esito["avviso"] = avviso
+    return esito
 
 
 def cmd_mandato(con, a):
@@ -308,7 +419,8 @@ def cmd_imposta(a, imp):
 
 
 # I comandi che cambiano qualcosa: a fine comando aggiornano il file di questo PC nella cartella comune.
-SCRIVONO = {"aggiungi", "importa", "cerca", "prontopro", "sito", "bozza", "mandato", "segna", "dimentica", "osserva", "controlla"}
+SCRIVONO = {"aggiungi", "importa", "cerca", "prontopro", "sito", "bozza", "mandato", "segna", "dimentica", "osserva", "controlla",
+            "visita", "consenso"}
 # I comandi che inseriscono aziende: segnalano quelle già seguite da un altro PC.
 INSERISCONO = {"aggiungi", "importa", "cerca", "prontopro"}
 
@@ -399,9 +511,30 @@ def main():
     c.add_argument("--prova", default="", help="url, misura o file")
     c.set_defaults(f=cmd_osserva)
 
-    c = s.add_parser("bozza", help="salva la bozza del prossimo messaggio (la manda una persona a mano)")
+    c = s.add_parser("giro", help="le aziende da visitare in una zona: chi aspetta un ritorno e le migliori mai viste, con prove e metodo")
+    c.add_argument("--zona", default="", help="quartiere, via o città da cercare nell'indirizzo, es. Monteverde")
+    c.add_argument("--lente", choices=punteggio.LENTI, help="una lente dello spazio (di default la prima)")
+    c.add_argument("--quanti", type=int, default=8)
+    c.set_defaults(f=cmd_giro)
+
+    c = s.add_parser("visita", help="registra una visita di persona e com'è andata (conta nei 5 passaggi)")
     c.add_argument("id", type=int)
-    c.add_argument("--canale", default="linkedin", choices=("linkedin", "email", "instagram", "whatsapp", "telefono", "di persona"))
+    c.add_argument("--esito", required=True, choices=tuple(crm.ESITI_VISITA),
+                   help="assente: titolare non c'era; parlato: ci hai parlato; incontro: secondo incontro fissato; no: non interessa")
+    c.add_argument("--nota", default="", help="cosa ha detto, quando trovarlo, cosa portare la prossima volta")
+    c.add_argument("--prossimo", help="data AAAA-MM-GG del ritorno o del secondo incontro (di default fra 7 giorni)")
+    c.add_argument("--consenso", default="", help="canali che il titolare ha accettato a voce, es. whatsapp,email")
+    c.set_defaults(f=cmd_visita)
+
+    c = s.add_parser("consenso", help="annota i canali scritti che il titolare ha accettato (serve per email e WhatsApp)")
+    c.add_argument("id", type=int)
+    c.add_argument("--canali", required=True, help="es. whatsapp,email")
+    c.add_argument("--come", default="detto a voce", help="come l'ha dato: in visita, al telefono, presentato da...")
+    c.set_defaults(f=cmd_consenso)
+
+    c = s.add_parser("bozza", help="salva la bozza del prossimo contatto: il discorso per la visita o un messaggio (lo manda una persona a mano)")
+    c.add_argument("id", type=int)
+    c.add_argument("--canale", default="di persona", choices=("di persona", "whatsapp", "email", "telefono", "linkedin", "instagram"))
     c.add_argument("--testo")
     c.add_argument("--file", help="file di testo con la bozza, utile per i testi lunghi")
     c.add_argument("--forza", action="store_true", help="scrivi la bozza anche se un altro PC segue già l'azienda (da decidere insieme)")
